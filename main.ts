@@ -1,29 +1,31 @@
-// Whitespace squeezer: one in-place pass over the file bytes.
-// Runs of spaces/tabs collapse to one space; each line is trimmed;
-// empty lines stay empty; no trailing newline is added.
 import { readFileSync } from 'node:fs';
 
-const b = readFileSync(process.argv[2]);
-let w = 0;
-let pending = false; // emit one space before the next non-space byte
-let lineStart = true;
-for (let i = 0; i < b.length; i++) {
-  const c = b[i];
-  if (c === 10) {
-    pending = false;
-    lineStart = true;
-    b[w++] = 10;
-    continue;
+const buf: Buffer = readFileSync(process.argv[2]);
+
+const NEWLINE = 10;
+const SPACE = 32;
+const TAB = 9;
+
+let write = 0;
+let pendingSpace = false;
+let lineStarted = false;
+
+for (let read = 0; read < buf.length; read++) {
+  const byte = buf[read];
+  if (byte === NEWLINE) {
+    pendingSpace = false;
+    lineStarted = false;
+    buf[write++] = byte;
+  } else if (byte === SPACE || byte === TAB) {
+    if (lineStarted) pendingSpace = true;
+  } else {
+    if (pendingSpace) {
+      buf[write++] = SPACE;
+      pendingSpace = false;
+    }
+    buf[write++] = byte;
+    lineStarted = true;
   }
-  if (c === 32 || c === 9) {
-    if (!lineStart) pending = true;
-    continue;
-  }
-  if (pending) {
-    b[w++] = 32;
-    pending = false;
-  }
-  lineStart = false;
-  b[w++] = c;
 }
-process.stdout.write(b.subarray(0, w));
+
+process.stdout.write(buf.subarray(0, write));
