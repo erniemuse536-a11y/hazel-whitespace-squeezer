@@ -1,5 +1,6 @@
 const fs=require('fs');
 const b=fs.readFileSync(process.argv[2]);
+// Single in-place pass: a pending space is emitted only before the next non-space byte on the same line.
 let w=0,pending=false,lineStart=true;
 for(let i=0;i<b.length;i++){
   const c=b[i];
